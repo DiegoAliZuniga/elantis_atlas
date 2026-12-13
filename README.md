@@ -27,7 +27,11 @@ No publiques la contraseña ni las fotografías originales. Se requiere HTTPS (G
 1. Crea un proyecto gratuito en https://supabase.com/dashboard. En Authentication > Users, crea dos usuarios (Diego y Brisa) con correos y contraseñas propias. Deshabilita el registro público de usuarios en Auth.
 2. Ejecuta `supabase-setup.sql` en SQL Editor. Al final, ejecuta las dos sentencias comentadas sustituyendo los UUID por los User UID de las dos cuentas.
 3. Cambia `cloud-config.js`: `url` por el Project URL HTTPS, `publishableKey` por la clave pública `sb_publishable_...`. No uses una clave secret/service_role ni publiques datos privados.
-4. Abre Club y nube, inicia sesión con el perfil correspondiente y sube los datos locales. En otro dispositivo, inicia sesión y descárgalos. La sincronización es manual y el servidor evita actualizaciones concurrentes mediante la revisión.
+4. Abre Club y nube, inicia sesión con el perfil correspondiente. Los datos se sincronizan automáticamente y el servidor evita actualizaciones concurrentes mediante la revisión.
 5. Prueba que las cuentas solo leen su propio estado, y que los comentarios se filtran por menor avance. El usuario con perfil sin autenticación no puede leer datos en Supabase.
 
-No se guarda la sesión de autenticación al recargar, ni las contraseñas. La sesión se cierra al cambiar de perfil. Las notas previas siguen almacenadas localmente por perfil en cada navegador como en la versión 1; no equivalen a una cuenta privada en un dispositivo compartido.
+No se guardan contraseñas. La sesión puede restaurarse al recargar, y se cierra al cambiar de perfil o cerrar sesión. Las notas previas siguen almacenadas localmente por perfil en cada navegador como en la versión 1; no equivalen a una cuenta privada en un dispositivo compartido.
+
+### V2.1 — Sincronización y fotos
+Con Club y nube autenticado, el progreso y las notas se sincronizan al guardar, al iniciar sesión, cuando vuelve la conexión y periódicamente mientras la página está visible. Se combinan cambios de campos independientes; los conflictos del mismo campo requieren elegir versión. Se usa la revisión de la fila para evitar sobrescrituras concurrentes. La sesión puede recordarse en un dispositivo personal si el lector marca la opción; en otro caso se restaura solamente en la pestaña.
+Las fotos se obtienen de `public.atlas_avatars` con políticas RLS limitadas a los dos miembros verificados. Se muestran como URLs de objeto en memoria, no se cachean en GitHub ni se guardan localmente. El archivo `profiles.enc` sigue disponible para desbloqueo manual. El esquema de avatares está en `supabase-avatars.sql`; cargar las imágenes en la base de datos privada, nunca en el repositorio.
