@@ -69,7 +69,7 @@ const portraits=[
 ['Galladon',1,'Dula que conoce las calles y la vida dentro de Elantris.','Elantris'],
 ['Ien',1,'Seón vinculado a Raoden.','Elantris'],
 ['Iadon',1,'Rey de Arelon y padre de Raoden.','Corte'],
-['Sarene',2,'Princesa de Teod, recién llegada a Arelon.','Corte','portrait487',2,'https://es.coppermind.net/wiki/Sarene/Galer%C3%ADa'],
+['Sarene',2,'Princesa de Teod, recién llegada a Arelon.','Corte','portrait487',36,'https://es.coppermind.net/wiki/Sarene/Galer%C3%ADa'],
 ['Ashe',2,'Seón que acompaña a Sarene.','Corte'],
 ['Hrathen',3,'Gyorn, alto sacerdote de la religión Shu-Dereth. Armadura roja.','Religión','portrait5',3,'https://coppermind.net/wiki/Hrathen/Gallery'],
 ['Dilaf',3,'Arteth de la capilla derethi.','Religión'],
