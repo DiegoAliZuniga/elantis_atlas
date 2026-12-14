@@ -3,7 +3,9 @@ const gameCatalog=[
  ['quiz','Desafío del atlas','✦','Pon a prueba lo que sabes de los mapas y los capítulos leídos.'],
  ['memory','Memoria de Elantris','◇','Encuentra parejas de ilustraciones entre cartas ocultas.'],
  ['puzzle','Rompecabezas','▦','Reconstruye una ilustración intercambiando sus piezas.'],
- ['who','¿Quién es?','◉','Identifica personajes por sus retratos y pistas.']
+ ['who','¿Quién es?','◉','Identifica personajes por sus retratos y pistas.'],
+ ['search','Sopa de letras','⌗','Busca topónimos, personajes y términos conocidos entre las letras.'],
+ ['crypto','Criptogramas','⌘','Descifra mensajes originales mediante la sustitución de letras.']
 ];
 let gameMode='menu',gameSession=null,gameOwner='',gameProgress=null;
 function gameShuffle(items){const a=items.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -49,6 +51,11 @@ function gameRecord(id,value,low=false){
 function gameRecordText(id){
  const r=gameRecords();
  if(id==='quiz'||id==='who')return r[id]?'Mejor resultado: '+r[id].best+'% · '+r[id].played+' partidas':'Sin partidas completadas';
+ if(id==='search'||id==='crypto'){
+  const keys=id==='search'?[10,12,14]:[1,2,3];
+  const best=keys.filter(n=>r[id+'-'+n]).map(n=>(id==='search'?n+' × '+n:['','Fácil','Media','Difícil'][n])+': '+r[id+'-'+n].best+(id==='search'?' intentos':' pistas'));
+  return best.length?'Récord: '+best.join(' · '):'Sin partidas completadas';
+ }
  const keys=id==='memory'?[4,6,8]:[3,4];
  const best=keys.filter(n=>r[id+'-'+n]).map(n=>(id==='memory'?n+' parejas':n+' × '+n)+': '+r[id+'-'+n].best+' movimientos');
  return best.length?'Récord: '+best.join(' · '):'Sin partidas completadas';
@@ -74,7 +81,7 @@ function gameNew(mode=gameMode,settings={}){
   let tiles=gameShuffle(Array.from({length:size*size},(_,i)=>i));
   if(tiles.every((n,i)=>n===i))[tiles[0],tiles[1]]=[tiles[1],tiles[0]];
   gameSession={...base,size,art,tiles,selected:null,moves:0,hint:false};
- }
+ }else if(mode==='search'){gameSession=searchNew(base,settings)}else if(mode==='crypto'){gameSession=cryptoNew(base,settings)}
 }
 function gameHeader(title,description){return '<div class="game-top"><button class="outline" data-game-back>← Todos los juegos</button><span class="small">Perfil: '+esc(profiles[profile].name)+'</span></div><h1>'+esc(title)+'</h1><p class="muted">'+esc(description)+'</p>'}
 function gameView(){
@@ -82,7 +89,7 @@ function gameView(){
  if(gameMode==='menu')return '<span class="eyebrow">Tiempo de juego</span><h1>Juegos del atlas</h1><p class="muted">Explora, memoriza y pon a prueba tus conocimientos sin adelantarte a tu lectura. Tus resultados son independientes de los del otro perfil.</p><div class="game-menu">'+gameCatalog.map(([id,name,icon,desc])=>{const locked=id==='who'&&progress<1;return '<article class="card game-menu-card"><span class="game-menu-icon" aria-hidden="true">'+icon+'</span><div><h2>'+esc(name)+'</h2><p>'+esc(desc)+'</p><p class="small">'+esc(locked?'Se desbloquea al completar el capítulo 1.':gameRecordText(id))+'</p></div><button data-game-mode="'+id+'" '+(locked?'disabled':'')+'>'+(locked?'Bloqueado':'Jugar')+'</button></article>'}).join('')+'</div><p class="small">Los juegos no cambian tu avance de lectura. Los récords se guardan en este dispositivo, por perfil.</p>';
  if(!gameSession||gameSession.mode!==gameMode)gameNew(gameMode);
  const s=gameSession,info=gameCatalog.find(g=>g[0]===gameMode);
- return gameHeader(info[1],info[3])+(gameMode==='quiz'||gameMode==='who'?gameQuizView(s):gameMode==='memory'?gameMemoryView(s):gamePuzzleView(s));
+ return gameHeader(info[1],info[3])+(gameMode==='quiz'||gameMode==='who'?gameQuizView(s):gameMode==='memory'?gameMemoryView(s):gameMode==='search'?searchView(s):gameMode==='crypto'?cryptoView(s):gamePuzzleView(s));
 }
 function gameResult(title,detail){return '<div class="game-result" role="status"><span aria-hidden="true">✦</span><h2>'+esc(title)+'</h2><p>'+esc(detail)+'</p><div class="actions"><button data-game-restart>Jugar otra vez</button><button class="outline" data-game-back>Volver al menú</button></div></div>'}
 function gameQuizView(s){
@@ -128,9 +135,10 @@ function bindGames(){
  const bind=(sel,cb)=>main.querySelectorAll(sel).forEach(b=>b.onclick=()=>cb(b));
  bind('[data-game-mode]',b=>{gameNew(b.dataset.gameMode);gameRefresh()});
  bind('[data-game-back]',()=>{gameNew('menu');gameRefresh()});
- bind('[data-game-restart]',()=>{const s=gameSession;gameNew(gameMode,{pairs:s?.pairs,size:s?.size,src:s?.art?.src});gameRefresh()});
+ bind('[data-game-restart]',()=>{const s=gameSession;gameNew(gameMode,{pairs:s?.pairs,size:s?.size,src:s?.art?.src,level:s?.level,last:s?.original});gameRefresh()});
  const s=gameSession;
  if(!s)return;
+ bindWordGames(s,bind);
  bind('[data-game-answer]',b=>{if(s.chosen!==null||s.done)return;const q=s.questions[s.round];s.chosen=q.options[Number(b.dataset.gameAnswer)];if(s.chosen===q.answer)s.correct++;gameRefresh('[data-game-next]')});
  bind('[data-game-next]',()=>{if(s.chosen===null||s.done)return;if(s.round+1>=s.questions.length){s.done=true;gameRecord(s.mode,Math.round(s.correct/s.questions.length*100))}else{s.round++;s.chosen=null}gameRefresh(s.done?'[data-game-restart]':'[data-game-answer="0"]')});
  bind('[data-memory-card]',b=>gameClickMemory(s,Number(b.dataset.memoryCard)));
